@@ -1,6 +1,5 @@
 FROM python:3.12-slim-bookworm
 
-# Ensure all system packages are up to date to reduce vulnerabilities
 RUN apt-get update && apt-get upgrade -y && apt-get clean
 
 ENV PYTHONDONTWRITEBYTECODE=1
