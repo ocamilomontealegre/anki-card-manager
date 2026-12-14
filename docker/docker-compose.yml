@@ -3,6 +3,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+    container_name: card_manager_app
     ports:
       - "8000:8000"
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
@@ -13,11 +14,13 @@ services:
     working_dir: /app
     depends_on:
       - redis
-  
+      - postgres
+
   worker:
     build:
       context: ..
       dockerfile: Dockerfile
+    container_name: card_manager_worker
     command: celery -A common.mq.celery worker --loglevel=info
     volumes:
       - ../src:/app/src
@@ -26,9 +29,41 @@ services:
       - ../.env
     depends_on:
       - redis
+      - postgres
 
+  postgres:
+    image: postgres:17
+    container_name: postgresql
+    environment:
+      POSTGRES_DB: camilo
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: card_manager
+    ports:
+      - "5434:5432"
+    volumes:
+      - card_manager_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d camilo"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   redis:
-    image: redis:last
+    image: redis:7
+    container_name: redis
+    command: redis-server --appendonly yes
     ports:
       - "6379:6379"
+    volumes:
+      - card_manager_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  card_manager_pg:
+    name: card_manager_pg
+  card_manager_redis:
+    name: card_manager_redis

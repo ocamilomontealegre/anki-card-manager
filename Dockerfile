@@ -1,32 +1,22 @@
 FROM python:3.12-slim-bookworm
 
-RUN apt-get update && apt-get upgrade -y && apt-get clean
-
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-
-ENV PYTHONPATH=/app/src
-
-RUN apt-get update && \
-  apt-get install -y --no-install-recommends \
-  build-essential \
-  curl \
-  gcc \
-  libpq-dev \
-  python3-dev && \
-  rm -rf /var/lib/apt/lists/* && \
-  curl -sSL https://install.python-poetry.org | python3 -
-
-ENV PATH="/root/.local/bin:$PATH"
+ENV PYTHONPATH=/app
+ENV POETRY_VIRTUALENVS_CREATE=false
 
 WORKDIR /app
 
-COPY pyproject.toml poetry.lock* /app/
+RUN pip install --no-cache-dir poetry
 
-RUN poetry config virtualenvs.create false && poetry install --no-root --no-interaction --no-ansi
+COPY pyproject.toml poetry.lock ./
 
-COPY ./src /app/src
+RUN poetry install --only main --no-root --no-interaction --no-ansi
+
+RUN python -m uvicorn --version && python -m celery --version
+
+COPY ./src ./src
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

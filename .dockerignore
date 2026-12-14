@@ -10,7 +10,6 @@ venv/
 
 # Poetry-related
 # Poetry caches can be large and should be excluded.
-poetry.lock
 .poetry/
 
 # Git-related files
