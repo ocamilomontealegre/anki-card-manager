@@ -11,6 +11,7 @@ services:
       - ../.env
     volumes:
       - ../src:/app/src
+      - ../uploads:/app/uploads
     working_dir: /app
     depends_on:
       - redis
@@ -24,6 +25,7 @@ services:
     command: celery -A common.mq.celery worker --loglevel=info
     volumes:
       - ../src:/app/src
+      - ../uploads:/app/uploads
     working_dir: /app
     env_file:
       - ../.env
@@ -35,15 +37,15 @@ services:
     image: postgres:17
     container_name: postgresql
     environment:
-      POSTGRES_DB: camilo
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: card_manager
+      POSTGRES_DB: card_manager
+      POSTGRES_USER: camilo
+      POSTGRES_PASSWORD: root
     ports:
-      - "5434:5432"
+      - "5433:5432"
     volumes:
       - card_manager_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U root -d camilo"]
+      test: ["CMD-SHELL", "pg_isready -U camilo -d card_manager"]
       interval: 5s
       timeout: 5s
       retries: 5
